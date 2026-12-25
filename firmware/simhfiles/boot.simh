@@ -1,0 +1,28 @@
+; esp32-imp boot script (the flash file "boot.simh")
+;
+; This is the ESP32 equivalent of the impN.simh the arpanet-zoo generates
+; for the Linux simulator: the same commands, the same device options.
+; Edit it over the console:  GET boot.simh / PUT boot.simh  then REBOOT.
+;
+do impconfig.simh
+set imp num=2
+do impcode.simh
+dep 1005 177774
+dep 3623 000000
+dep 6512 101000
+set hi1 disabled
+;
+; One line per link.  A modem line (mi1..mi5) or a host interface (hi1):
+;   UDP:    attach -u mi1 11102:192.168.2.10:11112   (local:host:remote)
+;   serial: attach -u mi1 uart:1:1000000             (UART n, baud)
+; set mi1 enabled
+; attach -u mi1 11102:192.168.2.10:11112
+; set hi1 enabled
+; attach -u hi1 20102:192.168.2.20:21102
+;
+; Sleep in the IMP program's background loop (03360 = IRS BACKX)
+set cpu idle=03360
+; Machine speed while idling: instructions a second (M0: the ESP32-S3 at
+; 240 MHz does ~1.1 M instr/s; the IMP code needs ~1 M with the 20 us RTC)
+dep cpu idleips 1000000
+go

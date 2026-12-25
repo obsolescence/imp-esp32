@@ -1,0 +1,9 @@
+# esp32-imp flash layout (4 MB flash)
+# name,   type, subtype,   offset,     size
+nvs,      data, nvs,       0x9000,     0x6000,
+phy_init, data, phy,       0xf000,     0x1000,
+factory,  app,  factory,   0x10000,    0x1f0000,
+# simhfs: the SIMH script files, in two areas
+#   0x00000..0x01000  config area 4 KB:   impconfig.simh, boot.simh (editable)
+#   0x01000..0x40000  impcode area 252 KB: impcode.simh (the IMP 3050 firmware)
+simhfs,   data, undefined, 0x200000,   0x40000,

@@ -1,0 +1,14 @@
+# ESP-IDF build output and generated files
+firmware/build/
+firmware/sdkconfig.old
+firmware/managed_components/
+firmware/dependencies.lock
+
+# hosttest binary
+tools/hosttest/hosttest
+
+# assistant workspace
+.hermes/
+
+__pycache__/
+*.pyc
