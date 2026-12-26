@@ -70,6 +70,7 @@ extern char sim_name[];
 /* attachment endpoints remembered for SAVE: the link devices only */
 static const char *const ep_names[7] = { "MI1", "MI2", "MI3", "MI4", "MI5", "HI1", "HI2" };
 static char attach_ep[7][48];
+static int boot_script_text (char *buf, int size);
 
 /* ---------------- small helpers ---------------- */
 
@@ -670,6 +671,8 @@ console_printf ("  time=%llu wifi=%s ip=%s\n",
 
 static void cmd_show (int argc, char *argv[])
 {
+int i;
+
 if (argc < 2) {
     scpt_info ();
     return;
@@ -680,6 +683,36 @@ else if (ci_eq (argv[1], "STATUS"))
     scpt_info ();
 else if (ci_eq (argv[1], "IMP"))
     console_printf ("IMP station=%u\n", (unsigned) imp_station);
+else if (ci_eq (argv[1], "CONFIG")) {
+    char buf[4096];
+
+    boot_script_text (buf, sizeof (buf));
+    console_puts (buf);
+    }
+else if (ci_eq (argv[1], "LINKS")) {
+    for (i = 0; i < 7; i++) {
+        DEVICE *d = find_device (ep_names[i]);
+        int at;
+
+        if (d == NULL)
+            continue;
+        if (d->flags & DEV_DIS) {
+            console_printf ("%-4s disabled\n", d->name);
+            continue;
+            }
+        at = (i < 5) ? (mi_midbs[i]->link != NOLINK) : (hi_hidbs[i - 5]->link != NOLINK);
+        console_printf ("%-4s enabled %-28s %s\n", d->name,
+                        (attach_ep[i][0] != 0) ? attach_ep[i] : "-",
+                        at ? "attached" : "not attached");
+        }
+    }
+else if (ci_eq (argv[1], "WIFI")) {
+    if (platform_wifi_connected ())
+        console_printf ("wifi: connected ssid=%s ip=%s\n",
+                        platform_wifi_ssid (), platform_wifi_ip ());
+    else
+        console_printf ("wifi: not connected\n");
+    }
 else
     console_printf ("SHOW %s: not supported\n", argv[1]);
 }
@@ -796,13 +829,13 @@ static const struct { const char *v; int m, h; } host34tab[] = {
     { "177774", 3, 4 }, { "000004", 4, 3 }, { "000000", 5, 2 }
     };
 
-static void cmd_save (void)
+/* the boot script as SAVE writes it: what the board would start with now */
+static int boot_script_text (char *buf, int size)
 {
-char buf[4096];
 int n = 0, i, mk = 0, mh = 0;
 const char *h34 = NULL;
 
-n += snprintf (buf + n, sizeof (buf) - n,
+n += snprintf (buf + n, size - n,
                "; esp32-imp boot script (saved from the prompt)\n"
                "do impconfig.simh\nset imp num=%u\ndo impcode.simh\n",
                (unsigned) imp_station);
@@ -828,7 +861,7 @@ for (i = 0; i < 3; i++)
         h34 = host34tab[i].v;
         break;
         }
-n += snprintf (buf + n, sizeof (buf) - n,
+n += snprintf (buf + n, size - n,
                "dep 1005 %s\ndep 3623 000000\ndep 6512 101000\n",
                h34 ? h34 : "000000");
 for (i = 0; i < 7; i++) {
@@ -837,28 +870,37 @@ for (i = 0; i < 7; i++) {
     if (d == NULL)
         continue;
     if (d->flags & DEV_DIS) {
-        n += snprintf (buf + n, sizeof (buf) - n, "set %s disabled\n", d->name);
+        n += snprintf (buf + n, size - n, "set %s disabled\n", d->name);
         }
     else {
-        n += snprintf (buf + n, sizeof (buf) - n, "set %s enabled\n", d->name);
+        n += snprintf (buf + n, size - n, "set %s enabled\n", d->name);
         if (attach_ep[i][0] != 0)
-            n += snprintf (buf + n, sizeof (buf) - n, "attach -u %s %s\n",
+            n += snprintf (buf + n, size - n, "attach -u %s %s\n",
                            d->name, attach_ep[i]);
         }
     }
-n += snprintf (buf + n, sizeof (buf) - n, "set cpu idle=03360\n");
+n += snprintf (buf + n, size - n, "set cpu idle=03360\n");
 /* the pace the board runs at (else the SIMH default 5,000,000 applies), and
    the status push destination (else the zoo hears nothing) */
-n += snprintf (buf + n, sizeof (buf) - n, "dep cpu idleips %u\n", (unsigned) cpu_idle_ips);
+n += snprintf (buf + n, size - n, "dep cpu idleips %u\n", (unsigned) cpu_idle_ips);
 {
 char dip[24];
 int dport;
 
 platform_status_dest_get (dip, &dport);
 if (dport > 0)
-    n += snprintf (buf + n, sizeof (buf) - n, "status dest %s %d\n", dip, dport);
+    n += snprintf (buf + n, size - n, "status dest %s %d\n", dip, dport);
 }
-n += snprintf (buf + n, sizeof (buf) - n, "go\n");
+n += snprintf (buf + n, size - n, "go\n");
+
+return n;
+}
+
+static void cmd_save (void)
+{
+char buf[4096];
+int n = boot_script_text (buf, sizeof (buf));
+
 if (flashfs_write ("boot.simh", buf, n) != 0)
     console_printf ("SAVE: cannot write boot.simh\n");
 else
@@ -886,6 +928,7 @@ static void cmd_help (void)
 console_printf (
     "commands: RESET SET DEPOSIT EXAMINE ATTACH DETACH DO GO RUN CONT STOP\n"
     "          SHOW STATUS INFO GET PUT DIR SAVE WIFI REBOOT HELP\n"
+    "          SHOW CONFIG|LINKS|WIFI|STATUS|TIME|IMP\n"
     "          STATUS            H316_STATUS text (what the zoo reads)\n"
     "          STATUS DEST ip port   push it there by UDP, once a second\n");
 }
