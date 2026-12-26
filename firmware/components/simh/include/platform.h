@@ -52,6 +52,7 @@ int      platform_wifi_rssi (void);
 
 /* ---- status push: the H316_STATUS text by UDP, once a second ---- */
 void     platform_status_dest (const char *ip, int port);
+void     platform_status_dest_get (char *ip, int *port);
 
 /* ---- flash filesystem ("simhfs" partition) ---- */
 void     flashfs_init (void);

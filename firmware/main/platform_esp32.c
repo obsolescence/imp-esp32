@@ -262,3 +262,15 @@ if (!sp_started) {
     }
 console_printf ("status push to %s %d\n", ip, port);
 }
+
+/* where the status push goes now: "a.b.c.d" in ip (at least 16 bytes) and the
+ * port; port 0 when the push is off (SAVE writes the line back) */
+void platform_status_dest_get (char *ip, int *port)
+{
+uint32 a = sp_addr;
+uint8_t oct[4];
+
+memcpy (oct, &a, 4);
+sprintf (ip, "%u.%u.%u.%u", (unsigned) oct[0], (unsigned) oct[1], (unsigned) oct[2], (unsigned) oct[3]);
+*port = (int) sp_port;
+}

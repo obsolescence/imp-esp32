@@ -55,6 +55,7 @@ extern uint16 wdt_lights;
 extern int32 dev_int, dev_enb;
 extern UNIT cpu_unit;
 extern t_stat sim_instr (void);
+extern uint32 cpu_idle_ips;
 extern t_stat parse_sym (CONST char *cptr, t_addr addr, UNIT *uptr, t_value *val, int32 sw);
 extern t_stat cpu_dep (t_value val, t_addr addr, UNIT *uptr, int32 sw);
 extern t_stat cpu_ex (t_value *vptr, t_addr addr, UNIT *uptr, int32 sw);
@@ -845,7 +846,19 @@ for (i = 0; i < 7; i++) {
                            d->name, attach_ep[i]);
         }
     }
-n += snprintf (buf + n, sizeof (buf) - n, "set cpu idle=03360\ngo\n");
+n += snprintf (buf + n, sizeof (buf) - n, "set cpu idle=03360\n");
+/* the pace the board runs at (else the SIMH default 5,000,000 applies), and
+   the status push destination (else the zoo hears nothing) */
+n += snprintf (buf + n, sizeof (buf) - n, "dep cpu idleips %u\n", (unsigned) cpu_idle_ips);
+{
+char dip[24];
+int dport;
+
+platform_status_dest_get (dip, &dport);
+if (dport > 0)
+    n += snprintf (buf + n, sizeof (buf) - n, "status dest %s %d\n", dip, dport);
+}
+n += snprintf (buf + n, sizeof (buf) - n, "go\n");
 if (flashfs_write ("boot.simh", buf, n) != 0)
     console_printf ("SAVE: cannot write boot.simh\n");
 else

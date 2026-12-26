@@ -25,6 +25,7 @@ void console_puts (const char *s) { fputs (s, stdout); fflush (stdout); }
 
 /* the UDP status push is a board feature; the hosttest has no socket */
 void platform_status_dest (const char *ip, int port) { (void) ip; (void) port; }
+void platform_status_dest_get (char *ip, int *port) { if (ip) ip[0] = 0; if (port) *port = 0; }
 
 uint64_t platform_time_us (void)
 {
