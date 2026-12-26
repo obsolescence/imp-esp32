@@ -744,8 +744,10 @@ if (f == NULL) {
     console_printf ("GET: cannot open %s\n", argv[1]);
     return;
     }
-while (flashfs_getline (f, line, sizeof (line)) >= 0)
+while (flashfs_getline (f, line, sizeof (line)) >= 0) {
     console_printf ("%s\n", line);
+    vTaskDelay (1);                       /* let the stream client drain its TX ring */
+    }
 flashfs_close (f);
 }
 

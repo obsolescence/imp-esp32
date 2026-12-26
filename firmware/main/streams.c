@@ -33,7 +33,7 @@
 #include "platform.h"
 
 #define MAXCLIENTS   4
-#define RING_SIZE    512                 /* power of two; RAM-tight on the S3 */
+#define RING_SIZE    2048                /* power of two; a GET/STATUS burst must fit (512 dropped chars) */
 
 typedef struct {
     int fd;
