@@ -8,7 +8,6 @@
 # socket is not the console.
 set -e
 unset PYTHONPATH
-. "$HOME/.espressif/tools/activate_idf_v6.1.sh" >/dev/null 2>&1
 cd "$(dirname "$0")/../firmware"
 PORT="$1"
 if [ -z "$PORT" ]; then
@@ -28,4 +27,5 @@ if [ -z "$PORT" ]; then
     exit 1
 fi
 echo "port: $PORT"
-idf.py -p "$PORT" flash monitor
+# (the IDF activate script refuses a shell whose $0 is not bash: bash -c)
+bash -c 'unset PYTHONPATH; . "$HOME/.espressif/tools/activate_idf_v6.1.sh" >/dev/null 2>&1; exec idf.py -p "$1" flash monitor' bash "$PORT"
