@@ -101,10 +101,12 @@ else if (base == IP_EVENT) {
         wifi_connected = 1;
         console_printf ("\nwifi: connected to %s, IP %s - prompt :1968, teletype :23\n",
                         wifi_ssid, wifi_ip);
+#if 0  /* TEST: mdns off to see whether it kills the link */
         if (!mdns_up && mdns_init () == ESP_OK) {         /* name: imp-esp.local */
             mdns_hostname_set ("imp-esp");
             mdns_up = 1;
             }
+#endif
         }
     }
 }
